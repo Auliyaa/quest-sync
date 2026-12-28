@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Quest Sync
+## Notes: Vous prévient quand un membre du groupe n'a pas une de vos quêtes.
+## Version: @project-version@
+## Category: Quests
+## IconTexture: Interface\Icons\INV_Misc_Note_01
+## SavedVariablesPerCharacter: QuestSyncDB
+
+Core\Init.lua
+Core\Comm.lua
+Core\Sync.lua
+Core\Panel.lua
+Core\Commands.lua
