@@ -45,10 +45,12 @@ local function fire(player, event, ...)
 	end
 end
 
--- options: quests = { id, ... }, done = { [id] = true }, addon = false, near = false
+-- options: quests = { id, ... }, done = { [id] = true }, addon = false, near = false,
+-- locale = "enUS", realm = "...", short = true (UnitName gives only the first word)
 local function newPlayer(name, options)
 	local player = { name = name, guid = "Player-1-" .. name, quests = options.quests or {}, done = options.done or {},
 		addon = options.addon ~= false, near = options.near ~= false, connected = true,
+		realm = options.realm, short = options.short,
 		frames = {}, rows = {}, printed = {}, shared = {}, sent = 0, sounds = 0 }
 	if not player.addon then return player end
 
@@ -87,7 +89,16 @@ local function newPlayer(name, options)
 	env.IsInRaid = function() return player.raid or false end
 	env.GetNumSubgroupMembers = function() return #players - 1 end
 	env.UnitGUID = function(id) return player.secrets and SECRET or unit(id).guid end
-	env.UnitName = function(id) return unit(id).name end
+	env.GetLocale = function() return options.locale or "frFR" end
+	env.UnitName = function(id)
+		local who = unit(id)
+		return who.short and who.name:match("^%S+") or who.name, who.realm
+	end
+	env.GetUnitName = function(id, showRealm)
+		local who = unit(id)
+		return who.name .. (showRealm and who.realm and "-" .. who.realm or "")
+	end
+	env.UnitFullName = function(id) return unit(id).name, unit(id).realm end
 	env.UnitIsConnected = function(id) return unit(id).connected end
 	env.UnitIsVisible = function(id) return unit(id).near end
 	env.C_Timer = { NewTicker = function(_, callback) player.tick = callback end }
@@ -335,6 +346,53 @@ for _, command in ipairs({ "aide", "reset", "", "", "SON", "nonsense" }) do
 end
 check(pcall(fire, a, "CHAT_MSG_ADDON", "QuestSync", "garbage", "PARTY", "x"), "garbage is ignored")
 check(pcall(fire, a, "CHAT_MSG_ADDON", SECRET, SECRET, "PARTY", "x"), "secret messages are ignored")
+
+-- Names in two words ---------------------------------------------------------
+
+a = newPlayer("Frost Winterborn", { quests = { 101 } })
+b = newPlayer("Roflan Dubois", { quests = {} })
+c = newPlayer("Ash Ombrelune", { quests = {}, short = true, realm = "Ailleurs" })
+party(a, b, c)
+advance(30)
+check(a.visible()[1].who.text:find("Manque à :|r Roflan Dubois, Ash Ombrelune$"), "full names are shown")
+local d = newPlayer("Bob Sansaddon", { quests = {}, addon = false, near = false, short = true })
+a = newPlayer("Frost Winterborn", { quests = {} })
+party(a, d)
+a.slash("")
+check(a.panel().footer.text:find("Bob Sansaddon$"), "in the footer too")
+
+-- In English ------------------------------------------------------------------
+
+a = newPlayer("Crousty", { quests = { 101, 103 }, locale = "enUS" })
+b = newPlayer("Roflan", { quests = {}, done = { [101] = true } })
+party(a, b)
+advance(30)
+rows = a.visible()
+check(a.open() and #rows == 2, "the alert in English")
+check(rows[1].who.text:find("Missing:|r Roflan$") and rows[1].note.text == "can't be shared", "missing, in English")
+check(rows[2].who.text:find("Already turned in:|r Roflan$"), "turned in, in English")
+rows[1].ignore.scripts.OnClick()
+check(a.printed[#a.printed]:find('"Secret de famille" is ignored. /qsync ignored'), "ignoring, in English")
+a.slash("help")
+check(a.printed[#a.printed - 5] == "|cff80c0ffQuest Sync:|r commands:", "the help, in English")
+check(a.printed[#a.printed - 3]:find("/qsync sound|r  turn the alert sound on or off"), "with English commands")
+a.slash("sound")
+check(a.ns.db.sound == false and a.printed[#a.printed]:find("sound off"), "sound off, in English")
+a.slash("son")
+check(a.ns.db.sound == true, "French commands work too")
+a.slash("ignored")
+check(a.printed[#a.printed]:find("no quest is ignored anymore"), "nothing ignored, in English")
+a = newPlayer("Crousty", { quests = {}, locale = "enUS" })
+party(a)
+a.slash("")
+check(a.panel().footer.text == "You are not in a party.", "the footer, in English")
+a = newPlayer("Crousty", { quests = {} })
+party(a)
+a.slash("aide")
+check(a.printed[#a.printed - 5] == "|cff80c0ffQuest Sync :|r commandes :", "the help, in French")
+check(a.printed[#a.printed - 3]:find("/qsync son|r  activer ou couper le son de l'alerte"), "with French commands")
+a.slash("help")
+check(a.printed[#a.printed - 5]:find("commandes :"), "English commands work in French")
 
 io.write(("%d checks, %d failures\n"):format(checks, failures))
 if failures > 0 then error("tests failed", 0) end

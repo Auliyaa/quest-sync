@@ -1,11 +1,13 @@
 ## Interface: 16001
 ## Title: Quest Sync
-## Notes: Vous prévient quand un membre du groupe n'a pas une de vos quêtes.
+## Notes: Tells you when a party member doesn't have one of your quests.
+## Notes-frFR: Vous prévient quand un membre du groupe n'a pas une de vos quêtes.
 ## Version: @project-version@
 ## Category: Quests
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## SavedVariablesPerCharacter: QuestSyncDB
 
+Core\Locale.lua
 Core\Init.lua
 Core\Comm.lua
 Core\Sync.lua

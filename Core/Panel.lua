@@ -1,10 +1,11 @@
 -- The window that lists the differences. It opens by itself for the alert.
 local _, ns = ...
+local L = ns.L
 
 local Panel = {}
 ns.Panel = Panel
 
-local WIDTH = 360
+local WIDTH = 400       -- names have two words in WoW: Forever
 local ROW_HEIGHT = 36
 local MAX_ROWS = 8
 local TOP = 34           -- room for the title
@@ -49,12 +50,12 @@ local function createRow(index)
 	row.ignore:SetSize(20, 20)
 	row.ignore:SetPoint("RIGHT")
 	row.ignore:SetScript("OnClick", function()
-		ns:Print(("« %s » est ignorée. /qsync ignorees pour tout remettre."):format(row.entry.title))
+		ns:Print(L.IGNORED:format(row.entry.title, L.CMD_IGNORED[1]))
 		ns.Sync:Ignore(row.entry.id)
 	end)
 	row.ignore:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetText("Ignorer cette quête")
+		GameTooltip:SetText(L.IGNORE_TOOLTIP)
 		GameTooltip:Show()
 	end)
 	row.ignore:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -77,27 +78,27 @@ local function fillRow(row, entry)
 	row.entry = entry
 	row.title:SetText(entry.title)
 	local who = {}
-	if #entry.missing > 0 then who[1] = "|cffff6060Manque à :|r " .. table.concat(entry.missing, ", ") end
-	if #entry.done > 0 then who[#who + 1] = "|cff80ff80Déjà rendue :|r " .. table.concat(entry.done, ", ") end
+	if #entry.missing > 0 then who[1] = "|cffff6060" .. L.MISSING .. "|r " .. table.concat(entry.missing, ", ") end
+	if #entry.done > 0 then who[#who + 1] = "|cff80ff80" .. L.DONE .. "|r " .. table.concat(entry.done, ", ") end
 	row.who:SetText(table.concat(who, "  "))
 
 	local sent = sentAt[entry.id] and GetTime() - sentAt[entry.id] < SENT_SECONDS
 	row.share:SetShown(entry.pushable)
 	row.share:SetEnabled(not sent)
-	row.share:SetText(sent and "Envoyée" or "Partager")
-	row.note:SetText(#entry.missing > 0 and not entry.pushable and "non partageable" or "")
+	row.share:SetText(sent and L.SENT or L.SHARE)
+	row.note:SetText(#entry.missing > 0 and not entry.pushable and L.NOT_PUSHABLE or "")
 	row:Show()
 end
 
 local function getFooter(hidden)
-	if not ns:InParty() then return "Vous n'êtes pas en groupe." end
-	if hidden > 0 then return ("... et %d de plus."):format(hidden) end
+	if not ns:InParty() then return L.NOT_IN_PARTY end
+	if hidden > 0 then return L.MORE:format(hidden) end
 	local without = {}
 	for _, member in ipairs(ns.Sync.members) do
 		if not ns.Comm:HasAddon(member.guid) then without[#without + 1] = member.name end
 	end
-	if #without > 0 then return "Pas de réponse de l'addon chez : " .. table.concat(without, ", ") end
-	return #ns.Sync.entries == 0 and "Tout le monde est synchro !" or ""
+	if #without > 0 then return L.NO_ADDON .. table.concat(without, ", ") end
+	return #ns.Sync.entries == 0 and L.IN_SYNC or ""
 end
 
 function Panel:Update()

@@ -23,15 +23,21 @@ propres quêtes : si c'est à vous qu'il en manque une, l'alerte apparaît chez 
 L'alerte attend 15 secondes, pour laisser à tout le monde le temps d'accepter la quête,
 et n'arrive qu'une fois par quête et par joueur. En combat, elle attend la fin.
 
+Les noms des joueurs sont affichés en entier, avec leurs deux mots.
+
+L'addon est en français quand le jeu est en français, et en anglais sinon.
+
 ## Commandes
 
-| Commande | |
-|---|---|
-| `/qsync` | ouvrir ou fermer la fenêtre |
-| `/qsync son` | activer ou couper le son de l'alerte |
-| `/qsync ignorees` | ne plus ignorer aucune quête |
-| `/qsync reset` | remettre la fenêtre à sa place |
-| `/qsync aide` | la liste des commandes |
+Les commandes marchent dans les deux langues, quelle que soit celle du jeu.
+
+| Commande | En anglais | |
+|---|---|---|
+| `/qsync` | | ouvrir ou fermer la fenêtre |
+| `/qsync son` | `/qsync sound` | activer ou couper le son de l'alerte |
+| `/qsync ignorees` | `/qsync ignored` | ne plus ignorer aucune quête |
+| `/qsync reset` | `/qsync reset` | remettre la fenêtre à sa place |
+| `/qsync aide` | `/qsync help` | la liste des commandes |
 
 ## Limites
 
@@ -61,6 +67,7 @@ Relancez le jeu la première fois, puis `/reload` suffit après une modification
 - `Core/Comm.lua` : les messages entre addons
 - `Core/Sync.lua` : la comparaison et la décision d'alerter ; les délais sont en haut
 - `Core/Panel.lua` : la fenêtre
+- `Core/Locale.lua` : les textes, en anglais et en français
 
 Les tests tournent hors du jeu, avec plusieurs faux clients qui se parlent :
 

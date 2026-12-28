@@ -32,7 +32,7 @@ function Sync:GetMembers()
 		local unit = "party" .. i
 		local guid = ns.readable(UnitGUID(unit))
 		if guid and UnitIsConnected(unit) then
-			members[#members + 1] = { unit = unit, guid = guid, name = ns.readable((UnitName(unit))) or "?" }
+			members[#members + 1] = { unit = unit, guid = guid, name = ns.UnitFullName(unit) or "?" }
 		end
 	end
 	return members
@@ -138,7 +138,7 @@ function Sync:Init()
 				ns.Comm:Ask({})
 			end
 		elseif name == ns.ADDON then
-			ns:Print("le jeu a refusé l'action. Partagez la quête depuis le journal.")
+			ns:Print(ns.L.BLOCKED)
 		end
 	end)
 	C_Timer.NewTicker(CHECK_SECONDS, function() Sync:Check() end)

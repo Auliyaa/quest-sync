@@ -1,37 +1,39 @@
 -- /qsync (or /questsync)
 local _, ns = ...
+local L = ns.L
 
 local commands = {}
 
-commands[""] = function() ns.Panel:Toggle() end
-
-function commands.son()
-	ns.db.sound = not ns.db.sound
-	ns:Print(ns.db.sound and "son activé." or "son coupé.")
-end
-
-function commands.ignorees()
-	ns.Sync:ForgetIgnored()
-	ns:Print("plus aucune quête n'est ignorée.")
-end
-
-function commands.reset() ns.Panel:ResetPosition() end
-
-function commands.aide()
-	ns:Print("commandes :")
-	for _, line in ipairs({
-		{ "", "ouvrir ou fermer la fenêtre" },
-		{ " son", "activer ou couper le son de l'alerte" },
-		{ " ignorees", "ne plus ignorer aucune quête" },
-		{ " reset", "remettre la fenêtre à sa place" },
-	}) do
-		print(("  |cffffd100/qsync%s|r  %s"):format(line[1], line[2]))
+local function help()
+	ns:Print(L.COMMANDS)
+	for _, command in ipairs(commands) do
+		local name = command.names[1] and " " .. command.names[1] or ""
+		print(("  |cffffd100/qsync%s|r  %s"):format(name, command.help))
 	end
+end
+
+commands = {
+	{ names = {}, help = L.HELP_TOGGLE, run = function() ns.Panel:Toggle() end },
+	{ names = L.CMD_SOUND, help = L.HELP_SOUND, run = function()
+		ns.db.sound = not ns.db.sound
+		ns:Print(ns.db.sound and L.SOUND_ON or L.SOUND_OFF)
+	end },
+	{ names = L.CMD_IGNORED, help = L.HELP_IGNORED, run = function()
+		ns.Sync:ForgetIgnored()
+		ns:Print(L.NONE_IGNORED)
+	end },
+	{ names = L.CMD_RESET, help = L.HELP_RESET, run = function() ns.Panel:ResetPosition() end },
+	{ names = L.CMD_HELP, help = L.HELP_HELP, run = help },
+}
+
+local byName = { [""] = commands[1].run }
+for _, command in ipairs(commands) do
+	for _, name in ipairs(command.names) do byName[name] = command.run end
 end
 
 SLASH_QUESTSYNC1 = "/qsync"
 SLASH_QUESTSYNC2 = "/questsync"
 SlashCmdList.QUESTSYNC = function(input)
-	local command = commands[input:lower():match("^%s*(%S*)")] or commands.aide
-	command()
+	local run = byName[input:lower():match("^%s*(%S*)")] or help
+	run()
 end
