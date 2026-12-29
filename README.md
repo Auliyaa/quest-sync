@@ -90,7 +90,7 @@ Relancez le jeu la première fois, puis `/reload` suffit après une modification
   Pour une nouvelle langue, copiez `frFR.lua` sous le nom de la langue du jeu (`deDE`,
   `esES`...), traduisez tout et ajoutez-le au `.toc`. Les tests vérifient qu'il a les
   mêmes textes que l'anglais, avec les mêmes `%s` et `%d`.
-- `Media/` : le logo (`logo.svg`, `logo.png` pour CurseForge) et l'icône du jeu
+- `Media/` : le logo (`logo-1024.png`, `logo.png` pour CurseForge) et l'icône du jeu
   (`icon.tga`, 64 × 64)
 - `CURSEFORGE.html` : la description de la page CurseForge, à coller en mode HTML
 
