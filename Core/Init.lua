@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.TITLE = "Quest Sync"
+ns.TITLE = "Group Quest Sync"
 
 -- Helpers ---------------------------------------------------------------------
 
@@ -52,12 +52,16 @@ loader:SetScript("OnEvent", function(self, _, name)
 	if name ~= ADDON then return end
 	self:UnregisterEvent("ADDON_LOADED")
 
-	QuestSyncDB = QuestSyncDB or {}
-	ns.db = QuestSyncDB
+	GroupQuestSyncDB = GroupQuestSyncDB or {}
+	ns.db = GroupQuestSyncDB
 	ns.db.ignored = ns.db.ignored or {} -- [quest id] = true
 	if ns.db.sound == nil then ns.db.sound = true end
+	if ns.db.remember == nil then ns.db.remember = true end
+	ns.db.alerted = ns.db.alerted or {} -- [GUID:quest id] = true, the alerts already raised
+	ns.db.minimap = ns.db.minimap or {} -- angle =, hidden =
 
 	ns.Comm:Init()
 	ns.Panel:Init()
 	ns.Sync:Init()
+	ns.Minimap:Init()
 end)

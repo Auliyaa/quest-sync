@@ -2,7 +2,7 @@
 # Copy the addon into a World of Warcraft folder, for testing.
 set -euo pipefail
 
-ADDON=QuestSync
+ADDON=GroupQuestSync
 SOURCE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 
 usage() {
@@ -54,7 +54,8 @@ if [[ -e $target && $(cd "$target" && pwd -P) == "$SOURCE" ]]; then
 	die "the game already uses this very folder, there is nothing to copy."
 fi
 
-# The .toc lists every file the game loads
+# The .toc lists every file the game loads, but the pictures
+MEDIA=(Media/icon.tga)
 version=dev-$(git -C "$SOURCE" describe --tags --always --dirty 2>/dev/null || date +%Y%m%d-%H%M)
 mkdir -p "$target"
 sed "s|@project-version@|$version|" "$SOURCE/$ADDON.toc" >"$target/$ADDON.toc"
@@ -67,6 +68,11 @@ while IFS= read -r file; do
 	cp "$SOURCE/$file" "$target/$file"
 	count=$((count + 1))
 done <"$SOURCE/$ADDON.toc"
+for file in "${MEDIA[@]}"; do
+	mkdir -p "$target/$(dirname "$file")"
+	cp "$SOURCE/$file" "$target/$file"
+	count=$((count + 1))
+done
 
 echo "Copied $count files ($version) to $target"
 echo "Type /reload in game. After the first install, or when a file was added, restart the game."

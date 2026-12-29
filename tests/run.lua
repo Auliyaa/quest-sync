@@ -33,7 +33,14 @@ local function newFrame()
 	function methods:SetText(text) self.text = text end
 	function methods:SetEnabled(enabled) self.enabled = enabled end
 	function methods:GetPoint() return "TOP", nil, "TOP", 1, 2 end
+	function methods:SetChecked(checked) self.checked = checked and true or false end
+	function methods:GetChecked() return self.checked end
 	function methods:CreateFontString() return newFrame() end
+	function methods:CreateTexture() return newFrame() end
+	function methods:GetWidth() return 140 end
+	function methods:GetCenter() return 1000, 800 end
+	function methods:GetEffectiveScale() return 1 end
+	function methods:SetPoint(...) self.point = { ... } end
 	return setmetatable(frame, { __index = function(_, key)
 		return methods[key] or function() end
 	end })
@@ -46,11 +53,12 @@ local function fire(player, event, ...)
 end
 
 -- options: quests = { id, ... }, done = { [id] = true }, addon = false, near = false,
--- locale = "enUS", realm = "...", short = true (UnitName gives only the first word)
+-- locale = "enUS", realm = "...", short = true (UnitName gives only the first word),
+-- blind = true (near, but the game doesn't know their quests yet)
 local function newPlayer(name, options)
 	local player = { name = name, guid = "Player-1-" .. name, quests = options.quests or {}, done = options.done or {},
 		addon = options.addon ~= false, near = options.near ~= false, connected = true,
-		realm = options.realm, short = options.short,
+		realm = options.realm, short = options.short, blind = options.blind,
 		frames = {}, rows = {}, printed = {}, shared = {}, sent = 0, sounds = 0 }
 	if not player.addon then return player end
 
@@ -69,8 +77,9 @@ local function newPlayer(name, options)
 		for _, quest in ipairs(who.quests) do if quest == id then return true end end
 		return false
 	end
-	env.QuestSyncDB = options.db
-	env.UIParent, env.GameTooltip, env.SlashCmdList = newFrame(), newFrame(), {}
+	env.GroupQuestSyncDB = options.db
+	env.UIParent, env.GameTooltip, env.SlashCmdList, env.Minimap = newFrame(), newFrame(), {}, newFrame()
+	env.GetCursorPosition = function() return 1000, 900 end -- right above the minimap
 	env.LE_PARTY_CATEGORY_HOME = 1
 	env.SOUNDKIT = { IG_PLAYER_INVITE = 880 }
 	env.PlaySound = function(id) assert(id == 880) player.sounds = player.sounds + 1 end
@@ -79,7 +88,7 @@ local function newPlayer(name, options)
 		local frame = newFrame()
 		player.frames[#player.frames + 1] = frame
 		if frameName then env[frameName] = frame end
-		if parent and parent == env.QuestSyncPanel then player.rows[#player.rows + 1] = frame end
+		if parent and parent == env.GroupQuestSyncPanel then player.rows[#player.rows + 1] = frame end
 		return frame
 	end
 	env.issecretvalue = function(value) return value == SECRET end
@@ -115,7 +124,7 @@ local function newPlayer(name, options)
 		end,
 		IsOnQuest = function(id) return has(player, id) end,
 		-- The game only knows about players nearby
-		IsUnitOnQuest = function(id, quest) return unit(id).near and has(unit(id), quest) end,
+		IsUnitOnQuest = function(id, quest) return unit(id).near and not unit(id).blind and has(unit(id), quest) end,
 		IsQuestFlaggedCompleted = function(id) return player.done[id] or false end,
 		IsPushableQuest = function(id) return PUSHABLE[id] or false end,
 	}
@@ -134,17 +143,24 @@ local function newPlayer(name, options)
 
 	local ns = {}
 	player.ns, player.env = ns, env
-	for line in io.lines("QuestSync.toc") do
+	for line in io.lines("GroupQuestSync.toc") do
 		local path = line:match("^(%a[%w\\]*%.lua)%s*$")
 		if path then
 			local chunk = assert(loadfile((path:gsub("\\", "/"))))
-			setfenv(chunk, env)("QuestSync", ns)
+			setfenv(chunk, env)("GroupQuestSync", ns)
 		end
 	end
-	player.load = function() fire(player, "ADDON_LOADED", "QuestSync") end
-	player.slash = function(text) env.SlashCmdList.QUESTSYNC(text) end
-	player.open = function() return env.QuestSyncPanel.shown end
-	player.panel = function() return env.QuestSyncPanel end
+	player.load = function() fire(player, "ADDON_LOADED", "GroupQuestSync") end
+	player.slash = function(text) env.SlashCmdList.GROUPQUESTSYNC(text) end
+	player.open = function() return env.GroupQuestSyncPanel.shown end
+	player.panel = function() return env.GroupQuestSyncPanel end
+	player.minimap = function() return env.GroupQuestSyncMinimapButton end
+	-- The last message printed that contains this text
+	player.said = function(text)
+		for i = #player.printed, 1, -1 do
+			if player.printed[i]:find(text, 1, true) then return player.printed[i] end
+		end
+	end
 	-- The rows shown, in order (the close button is a child of the panel too)
 	player.visible = function()
 		local list = {}
@@ -331,20 +347,22 @@ party(a, b)
 advance(30)
 a.visible()[1].ignore.scripts.OnClick()
 check(not a.open(), "an ignored quest closes the alert")
-local db = a.env.QuestSyncDB
+local db = a.env.GroupQuestSyncDB
 a = newPlayer("Crousty", { quests = { 101 }, db = db })
 party(a, b)
 advance(60)
 check(not a.open(), "and is still ignored after a reload")
 a.slash("ignorees")
 advance(30)
-check(a.open(), "until told otherwise")
+check(not a.open(), "until told otherwise, without a second alert for the same player")
+a.slash("")
+check(#a.visible() == 1, "but it is listed again")
 a.slash("son")
 check(a.ns.db.sound == false, "sound off")
 for _, command in ipairs({ "aide", "reset", "", "", "SON", "nonsense" }) do
-	check(pcall(a.slash, command), "/qsync " .. command .. " fails")
+	check(pcall(a.slash, command), "/gqsync " .. command .. " fails")
 end
-check(pcall(fire, a, "CHAT_MSG_ADDON", "QuestSync", "garbage", "PARTY", "x"), "garbage is ignored")
+check(pcall(fire, a, "CHAT_MSG_ADDON", "GroupQuestSync", "garbage", "PARTY", "x"), "garbage is ignored")
 check(pcall(fire, a, "CHAT_MSG_ADDON", SECRET, SECRET, "PARTY", "x"), "secret messages are ignored")
 
 -- Names in two words ---------------------------------------------------------
@@ -372,14 +390,15 @@ check(a.open() and #rows == 2, "the alert in English")
 check(rows[1].who.text:find("Missing:|r Roflan$") and rows[1].note.text == "can't be shared", "missing, in English")
 check(rows[2].who.text:find("Already turned in:|r Roflan$"), "turned in, in English")
 rows[1].ignore.scripts.OnClick()
-check(a.printed[#a.printed]:find('"Secret de famille" is ignored. /qsync ignored'), "ignoring, in English")
+check(a.printed[#a.printed]:find('"Secret de famille" is ignored. /gqsync ignored'), "ignoring, in English")
 a.slash("help")
-check(a.printed[#a.printed - 5] == "|cff80c0ffQuest Sync:|r commands:", "the help, in English")
-check(a.printed[#a.printed - 3]:find("/qsync sound|r  turn the alert sound on or off"), "with English commands")
+check(a.said("|cff80c0ffGroup Quest Sync:|r commands:"), "the help, in English")
+check(a.said("/gqsync sound|r  turn the alert sound on or off"), "with English commands")
+check(a.said("/gqsync scan|r  check now") and a.said("/gqsync memory|r"), "and the new ones")
 a.slash("sound")
 check(a.ns.db.sound == false and a.printed[#a.printed]:find("sound off"), "sound off, in English")
 a.slash("son")
-check(a.ns.db.sound == true, "French commands work too")
+check(a.ns.db.sound == false and a.said("commands:"), "French names are for a game in French")
 a.slash("ignored")
 check(a.printed[#a.printed]:find("no quest is ignored anymore"), "nothing ignored, in English")
 a = newPlayer("Crousty", { quests = {}, locale = "enUS" })
@@ -389,10 +408,147 @@ check(a.panel().footer.text == "You are not in a party.", "the footer, in Englis
 a = newPlayer("Crousty", { quests = {} })
 party(a)
 a.slash("aide")
-check(a.printed[#a.printed - 5] == "|cff80c0ffQuest Sync :|r commandes :", "the help, in French")
-check(a.printed[#a.printed - 3]:find("/qsync son|r  activer ou couper le son de l'alerte"), "with French commands")
+check(a.said("|cff80c0ffGroup Quest Sync :|r commandes :"), "the help, in French")
+check(a.said("/gqsync son|r  activer ou couper le son de l'alerte"), "with French commands")
+check(a.said("/gqsync verifier|r  vérifier maintenant") and a.said("/gqsync memoire|r"), "and the new ones")
+a.printed = {}
 a.slash("help")
-check(a.printed[#a.printed - 5]:find("commandes :"), "English commands work in French")
+check(a.said("commandes :"), "English commands work in French")
+
+-- One alert per player -------------------------------------------------------
+
+a = newPlayer("Crousty", { quests = { 101 } })
+b = newPlayer("Roflan", { quests = {} })
+party(a, b)
+advance(30)
+check(a.open() and a.sounds == 1 and a.panel().remember.checked, "alerts are remembered by default")
+b.quests = { 101 }
+advance(10)
+b.quests = {}
+advance(60)
+check(a.sounds == 1, "no second alert when they lose the quest again")
+db = a.env.GroupQuestSyncDB
+a = newPlayer("Crousty", { quests = { 101 }, db = db })
+party(a, b)
+advance(60)
+check(not a.open() and a.sounds == 0, "nor after a reload")
+a.slash("")
+check(#a.visible() == 1 and a.visible()[1].who.text:find("Roflan$"), "but they are still listed")
+a.panel():Hide()
+a.quests = {}
+fire(a, "QUEST_REMOVED", 101)
+advance(10)
+a.quests = { 101 }
+advance(30)
+check(a.open() and a.sounds == 1, "a quest taken again is worth a new alert")
+
+a = newPlayer("Crousty", { quests = { 101 } })
+b = newPlayer("Roflan", { quests = {} })
+party(a, b)
+a.slash("")
+a.panel().remember:SetChecked(false)
+a.panel().remember.scripts.OnClick(a.panel().remember)
+check(a.ns.db.remember == false, "the box can be unchecked")
+a.panel():Hide()
+advance(30)
+check(a.open() and a.sounds == 1, "the alert still comes once")
+b.quests = { 101 }
+advance(10)
+b.quests = {}
+advance(30)
+check(a.sounds == 2, "and again when it changes, as before")
+a.slash("memoire")
+check(a.ns.db.remember and a.said("une seule alerte"), "/gqsync memoire checks it again")
+
+-- Coming closer ---------------------------------------------------------------
+
+a = newPlayer("Crousty", { quests = { 101 } })
+b = newPlayer("Bob", { quests = { 101 }, addon = false })
+party(a, b)
+advance(30)
+b.near = false
+advance(30)
+b.near, b.blind = true, true -- seen, but the game doesn't know their quests yet
+advance(60)
+check(not a.open(), "no alert while the game catches up on a player coming closer")
+
+-- Minimap button --------------------------------------------------------------
+
+a = newPlayer("Crousty", { quests = { 101, 102 } })
+b = newPlayer("Roflan", { quests = { 101, 102 } })
+party(a, b)
+local button = a.minimap()
+check(button and button.shown, "there is a minimap button")
+sent = a.sent
+button.scripts.OnClick(button, "LeftButton")
+check(a.open() and a.sent > sent and a.panel().footer.text == "Tout le monde est synchro !", "left-click checks now")
+button.scripts.OnClick(button, "LeftButton")
+check(a.open(), "and again, without closing")
+button.scripts.OnClick(button, "RightButton")
+check(not a.open(), "right-click closes")
+button.scripts.OnClick(button, "RightButton")
+check(a.open(), "and opens")
+button.scripts.OnDragStart(button)
+button.scripts.OnUpdate(button)
+button.scripts.OnDragStop(button)
+check(math.abs(a.ns.db.minimap.angle - 90) < 0.01 and math.abs(button.point[4]) < 0.01 and button.point[5] > 0, "it can be moved")
+a.slash("minimap")
+check(not button.shown and a.ns.db.minimap.hidden and a.said("/gqsync minimap"), "/gqsync minimap hides it")
+db = a.env.GroupQuestSyncDB
+a = newPlayer("Crousty", { quests = {}, db = db })
+party(a)
+check(not a.minimap().shown, "it stays hidden after a reload")
+a.slash("minimap")
+check(a.minimap().shown, "until shown again")
+
+-- Translations --------------------------------------------------------------
+
+-- Every language has the same texts as English, with the same %s and %d
+local function loadLocale(locale)
+	local ns = {}
+	local env = setmetatable({ GetLocale = function() return locale end }, { __index = _G })
+	setfenv(assert(loadfile("Locales/enUS.lua")), env)("GroupQuestSync", ns)
+	local english = {}
+	for key, value in pairs(ns.L) do english[key] = value end
+	if locale ~= "enUS" then setfenv(assert(loadfile("Locales/" .. locale .. ".lua")), env)("GroupQuestSync", ns) end
+	return ns.L, english
+end
+local function placeholders(text)
+	local list = {}
+	for found in text:gmatch("%%[sd]") do list[#list + 1] = found end
+	return table.concat(list)
+end
+local locales = {}
+for line in io.lines("GroupQuestSync.toc") do
+	local locale = line:match("^Locales\\(%a%a%u%u)%.lua%s*$")
+	if locale then locales[#locales + 1] = locale end
+end
+check(locales[1] == "enUS" and #locales >= 2, "English is loaded first, then the others")
+for _, locale in ipairs(locales) do
+	local translated, english = loadLocale(locale)
+	for key, text in pairs(english) do
+		local other = translated[key]
+		check(locale == "enUS" or other ~= text or key:find("^CMD_"),
+			locale .. " translates " .. key)
+		check(type(other) == "string" and placeholders(other) == placeholders(text), locale .. " keeps the %s of " .. key)
+	end
+	for key in pairs(translated) do check(english[key], locale .. " has no unknown text " .. key) end
+	local names = {}
+	for key, text in pairs(translated) do
+		if key:find("^CMD_") then
+			check(text == text:lower() and not text:find("%s"), locale .. " command " .. key .. " is one lowercase word")
+			check(not names[text], locale .. " command " .. text .. " is used once")
+			names[text] = true
+		end
+	end
+end
+-- Every text the code uses exists
+for _, path in ipairs({ "Core/Init.lua", "Core/Comm.lua", "Core/Sync.lua", "Core/Panel.lua", "Core/Minimap.lua", "Core/Commands.lua" }) do
+	local code = assert(io.open(path)):read("*a")
+	for key in code:gmatch("L%.([%u_]+)") do
+		check(loadLocale("enUS")[key], path .. " uses a text that exists: " .. key)
+	end
+end
 
 io.write(("%d checks, %d failures\n"):format(checks, failures))
 if failures > 0 then error("tests failed", 0) end

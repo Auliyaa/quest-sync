@@ -1,15 +1,20 @@
 ## Interface: 16001
-## Title: Quest Sync
+## Title: Group Quest Sync
 ## Notes: Tells you when a party member doesn't have one of your quests.
 ## Notes-frFR: Vous prévient quand un membre du groupe n'a pas une de vos quêtes.
 ## Version: @project-version@
+## X-Curse-Project-ID: 1915526
 ## Category: Quests
-## IconTexture: Interface\Icons\INV_Misc_Note_01
-## SavedVariablesPerCharacter: QuestSyncDB
+## IconTexture: Interface\AddOns\GroupQuestSync\Media\icon
+## SavedVariablesPerCharacter: GroupQuestSyncDB
 
-Core\Locale.lua
+# Interface text: English, then the game's language when there is a translation
+Locales\enUS.lua
+Locales\frFR.lua
+
 Core\Init.lua
 Core\Comm.lua
 Core\Sync.lua
 Core\Panel.lua
+Core\Minimap.lua
 Core\Commands.lua

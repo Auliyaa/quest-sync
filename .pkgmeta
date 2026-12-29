@@ -1,4 +1,4 @@
-package-as: QuestSync
+package-as: GroupQuestSync
 
 manual-changelog:
   filename: CHANGELOG.md
@@ -8,3 +8,6 @@ ignore:
   - tests
   - README.md
   - install.sh
+  - CURSEFORGE.html
+  - Media/logo.svg
+  - Media/logo.png

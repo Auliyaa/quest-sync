@@ -1,0 +1,77 @@
+<!--
+  CurseForge project description for Group Quest Sync.
+  Paste everything below this comment into the CurseForge description editor, in "code" (HTML) mode.
+  The project logo is Media/logo.png.
+-->
+<h2>Group Quest Sync</h2>
+
+<p>For parties who level together in <strong>World of Warcraft: Forever</strong>. Group Quest Sync compares your quest log with your party's, and tells you when someone is missing one of your quests, before you hand it in alone and leave them behind.</p>
+
+<h3>How it works</h3>
+
+<p>Install it for everyone in the party, and that's all. Every 5 seconds your quest log is checked. When a party member doesn't have one of your quests, a small window opens with a sound:</p>
+
+<ul>
+  <li><strong>Missing: ...</strong> these players don't have the quest, and have never done it.</li>
+  <li><strong>Already turned in: ...</strong> they finished it before you. Shown for information, without an alert.</li>
+  <li><strong>Share</strong> offers the quest to the party, when it can be shared.</li>
+  <li><strong>The cross</strong> on a line ignores that quest.</li>
+</ul>
+
+<p>The window closes by itself once everything is settled. Each player is told about their own quests: if you are the one missing a quest, the alert shows up for the others.</p>
+
+<p>The alert waits 15 seconds, to leave everyone time to accept the quest, and never comes during a fight: it waits for the end.</p>
+
+<h3>One alert per player</h3>
+
+<p>With the box at the top of the window checked (the default), you are alerted <strong>once per player and per quest</strong>, even after a <code>/reload</code>. The player stays listed in the window. If you turn in or abandon the quest and take it again, the alert may come back. Uncheck the box to be alerted again whenever something changes.</p>
+
+<h3>Minimap button</h3>
+
+<ul>
+  <li><strong>Left-click</strong>: check now. The window opens with the result.</li>
+  <li><strong>Right-click</strong>: open or close the window.</li>
+  <li><strong>Drag</strong> it around the minimap to move it, or hide it with <code>/gqsync minimap</code>.</li>
+</ul>
+
+<h3>Commands</h3>
+
+<table>
+  <tbody>
+    <tr><td><code>/gqsync</code></td><td>open or close the window</td></tr>
+    <tr><td><code>/gqsync scan</code></td><td>check now</td></tr>
+    <tr><td><code>/gqsync sound</code></td><td>turn the alert sound on or off</td></tr>
+    <tr><td><code>/gqsync memory</code></td><td>alert only once per player and quest, or not</td></tr>
+    <tr><td><code>/gqsync ignored</code></td><td>stop ignoring every quest</td></tr>
+    <tr><td><code>/gqsync minimap</code></td><td>show or hide the minimap button</td></tr>
+    <tr><td><code>/gqsync reset</code></td><td>put the window back in its place</td></tr>
+    <tr><td><code>/gqsync help</code></td><td>list the commands</td></tr>
+  </tbody>
+</table>
+
+<h3>Good to know</h3>
+
+<ul>
+  <li><strong>Without the addon</strong>, the game still tells whether a player is on the quest, but not whether they already turned it in: it is then shown as missing. Players too far away are left out. The window tells you whose addon didn't answer.</li>
+  <li><strong>Share</strong> follows the game's rules: you must be close enough, and they must meet the requirements. A player can receive only one quest at a time.</li>
+  <li>The game may block messages between addons at times, for example during a boss fight. The answers come back afterwards.</li>
+  <li>Only normal parties are compared, not raids.</li>
+  <li>Full character names are shown, both words of them.</li>
+</ul>
+
+<p>The addon speaks <strong>English</strong> and <strong>French</strong>, following the language of your game.</p>
+
+<h3>En français</h3>
+
+<p>Group Quest Sync compare votre journal de quêtes à celui du groupe, et vous prévient quand il manque une de vos quêtes à quelqu'un. Installez-le chez tout le monde, et c'est tout. L'addon est en français quand le jeu est en français.</p>
+
+<ul>
+  <li><strong>Manque à</strong> : ces joueurs n'ont pas la quête. <strong>Déjà rendue</strong> : ils l'ont terminée avant vous. <strong>Partager</strong> : propose la quête au groupe.</li>
+  <li><strong>Une alerte par joueur</strong> (la case en haut de la fenêtre, cochée par défaut) : une seule alerte par joueur et par quête, même après un <code>/reload</code>.</li>
+  <li><strong>Le bouton de la minimap</strong> : clic gauche pour vérifier tout de suite, clic droit pour ouvrir ou fermer la fenêtre.</li>
+  <li>Les commandes : <code>/gqsync</code>, <code>/gqsync verifier</code>, <code>/gqsync son</code>, <code>/gqsync memoire</code>, <code>/gqsync ignorees</code>, <code>/gqsync minimap</code>, <code>/gqsync reset</code>, <code>/gqsync aide</code>. Les noms anglais marchent aussi.</li>
+</ul>
+
+<hr>
+
+<p><em>Warcraft belongs to Blizzard Entertainment. This is a fan project, not affiliated with Blizzard. Code under the MIT license.</em></p>

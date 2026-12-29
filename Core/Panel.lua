@@ -50,7 +50,7 @@ local function createRow(index)
 	row.ignore:SetSize(20, 20)
 	row.ignore:SetPoint("RIGHT")
 	row.ignore:SetScript("OnClick", function()
-		ns:Print(L.IGNORED:format(row.entry.title, L.CMD_IGNORED[1]))
+		ns:Print(L.IGNORED:format(row.entry.title, L.CMD_IGNORED))
 		ns.Sync:Ignore(row.entry.id)
 	end)
 	row.ignore:SetScript("OnEnter", function(self)
@@ -107,6 +107,7 @@ function Panel:Update()
 		frame:Hide() -- everything is settled
 	end
 	if not frame:IsShown() then return end
+	frame.remember:SetChecked(ns.db.remember)
 	local count = math.min(#entries, MAX_ROWS)
 	for i = 1, count do
 		rows[i] = rows[i] or createRow(i)
@@ -129,15 +130,19 @@ function Panel:Alert()
 	if ns.db.sound then PlaySound(SOUNDKIT.IG_PLAYER_INVITE) end
 end
 
+--- Open the window by hand, and check right away.
+function Panel:Open()
+	frame:Show()
+	openedByAlert = false
+	ns.Sync:Scan()
+end
+
 function Panel:Toggle()
 	if frame:IsShown() then
 		frame:Hide()
-		return
+	else
+		self:Open()
 	end
-	frame:Show()
-	openedByAlert = false
-	ns.Comm:Ask({})
-	ns.Sync:Check()
 end
 
 function Panel:ResetPosition()
@@ -146,7 +151,7 @@ function Panel:ResetPosition()
 end
 
 function Panel:Init()
-	frame = CreateFrame("Frame", "QuestSyncPanel", UIParent, "TooltipBackdropTemplate")
+	frame = CreateFrame("Frame", "GroupQuestSyncPanel", UIParent, "TooltipBackdropTemplate")
 	frame:Hide()
 	frame:SetSize(WIDTH, 60)
 	frame:SetFrameStrata("MEDIUM")
@@ -165,6 +170,24 @@ function Panel:Init()
 	local close = CreateFrame("Button", nil, frame, "UIPanelCloseButtonNoScripts")
 	close:SetPoint("TOPRIGHT", -4, -4)
 	close:SetScript("OnClick", function() frame:Hide() end)
+
+	local remember = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+	remember:SetSize(24, 24)
+	remember:SetPoint("RIGHT", close, "LEFT", -4, 0)
+	remember:SetScript("OnClick", function(self)
+		ns.Sync:SetRemember(self:GetChecked() and true or false)
+	end)
+	remember:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(L.REMEMBER)
+		GameTooltip:AddLine(L.REMEMBER_TOOLTIP, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	remember:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	local label = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	label:SetPoint("RIGHT", remember, "LEFT", 0, 1)
+	label:SetText(L.REMEMBER)
+	frame.remember = remember
 
 	frame.footer = newText(frame, "GameFontDisableSmall", WIDTH - 24)
 	frame.footer:SetPoint("BOTTOMLEFT", 12, 10)

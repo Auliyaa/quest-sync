@@ -1,4 +1,4 @@
--- Talks with the Quest Sync of the other party members, over hidden messages.
+-- Talks with the Group Quest Sync of the other party members, over hidden messages.
 --
 -- The game itself can tell whether a party member is on a quest, but not whether
 -- they already turned it in, and it may not know when they are far away. So we ask:
@@ -9,7 +9,7 @@ local _, ns = ...
 local Comm = {}
 ns.Comm = Comm
 
-local PREFIX = "QuestSync"
+local PREFIX = "GroupQuestSync"
 local MAX_IDS = 25    -- per message, which can't be longer than 255 letters
 local FRESH = 40      -- seconds an answer is trusted; questions are repeated before that
 
